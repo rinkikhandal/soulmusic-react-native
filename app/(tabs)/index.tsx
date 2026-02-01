@@ -1,98 +1,114 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import GradientButton from "@/components/ui/gradientButton";
+import Slider from "@/components/ui/slider";
+import { LinearGradient } from "expo-linear-gradient";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Image, Text, View } from "react-native";
+import colors from "tailwindcss/colors";
+import { fullConfig } from "../../tailwind";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const colorsConfig = fullConfig?.theme?.colors as any;
+  const [timeLine, setTimeLine] = useState("137");
+  const [value, setValue] = useState(0);
+  const [width, setWidth] = useState(0);
+  const [trackWidth, setTrackWidth] = useState(0);
+  const [play, setPlay] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useEffect(() => {
+    if (!play) {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      return;
+    }
+
+    timerRef.current = setInterval(() => {
+      setValue((prev) => {
+        if (prev >= Number(timeLine)) {
+          clearInterval(timerRef.current!);
+          timerRef.current = null;
+          setPlay(false);
+          return prev; // preserve final value
+        }
+        return prev + 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [play, timeLine]);
+
+  useEffect(() => {
+    const newWidth = (value / Number(timeLine)) * trackWidth;
+    setWidth(newWidth);
+  }, [value, trackWidth]);
+
+  const handlePlay = () => {
+    setPlay(!play);
+  };
+
+  return (
+    <LinearGradient
+      colors={[colorsConfig.gradientLight, colorsConfig.gradientDark]}
+      className="flex-1 w-full"
+    >
+      {/* Circular gradient border */}
+      <LinearGradient
+        colors={[colors.neutral[800], "rgba(154, 52, 18, 0.6)"]}
+        style={{ borderRadius: 140 }}
+        className="mx-auto mt-10 w-80 h-80 rounded-full p-1 backdrop-blur-lg relative justify-center items-center "
+      >
+        <View className="h-full w-full rounded-full overflow-hidden border border-transparent">
+          <Image
+            className="h-full w-full"
+            source={require("../../assets/images/background.jpg")}
+            resizeMode="cover"
+          />
+        </View>
+      </LinearGradient>
+      <View className="mt-8">
+        <Text className="text-white text-center text-2xl font-semibold font-">
+          Rozana
+        </Text>
+        <Text className="text-white text-center text-sm">Shreya Ghoshal</Text>
+      </View>
+      <View className="mt-20 px-8 ">
+        <Slider
+          width={width}
+          setTrackWidth={setTrackWidth}
+          value={value}
+          timeLine={timeLine}
+          setValue={setValue}
+        />
+      </View>
+      <View className="mt-10 px-16 flex-row justify-between items-center">
+        <GradientButton size={40}>
+          <ChevronLeft color={colorsConfig.brand[500]} />
+        </GradientButton>
+        <GradientButton size={64} onPress={handlePlay}>
+          {play ? (
+            <Pause
+              color={colorsConfig.brand[500]}
+              // fill={colorsConfig.brand[500]}
+            />
+          ) : (
+            <Play
+              color={colorsConfig.brand[500]}
+              // fill={colorsConfig.brand[500]}
+            />
+          )}
+        </GradientButton>
+        <GradientButton size={40}>
+          <ChevronRight color={colorsConfig.brand[500]} />
+        </GradientButton>
+      </View>
+    </LinearGradient>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
